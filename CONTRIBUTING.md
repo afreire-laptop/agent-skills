@@ -20,7 +20,7 @@ uv run evals/run.py lint --skill technical-writing && uv run evals/run.py selfte
 | `evals/suites/<skill>/` | The skill's eval cases, fixtures, references, and results |
 | `release-please-config.json` | Release pull request and changelog settings, one package per skill |
 | `.release-please-manifest.json` | The version release-please last set for each skill |
-| `.github/workflows/ci.yml` | Lint, selftest, type check, and commit messages on pushes to `main` and on pull requests; release evidence on pull requests |
+| `.github/workflows/ci.yml` | Lint and selftest for each skill, type check, and commit messages on pushes to `main` and on pull requests; release evidence on pull requests |
 | `.github/workflows/release.yml` | Release pull requests and tags |
 | `.github/scripts/` | The commit message and release evidence checks those workflows run |
 

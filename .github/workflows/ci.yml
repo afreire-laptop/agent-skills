@@ -24,10 +24,11 @@ jobs:
           version: "0.12.6"
           python-version: ${{ matrix.python }}
           enable-cache: false
-      - name: Lint the skill and eval data
-        run: uv run --locked evals/run.py lint
-      - name: Check the graders and release gates
-        run: uv run --locked evals/run.py selftest
+      # Every skill needs a suite in evals/suites/<skill>/, so --skill fails for a skill without one.
+      - name: Lint each skill and its eval data
+        run: for skill in skills/*/; do uv run --locked evals/run.py lint --skill "$(basename "$skill")"; done
+      - name: Check each suite's graders and the release gates
+        run: for skill in skills/*/; do uv run --locked evals/run.py selftest --skill "$(basename "$skill")"; done
       - name: Type-check the runner
         run: >-
           uvx mypy==2.3.1 --strict --python-version ${{ matrix.python }}
