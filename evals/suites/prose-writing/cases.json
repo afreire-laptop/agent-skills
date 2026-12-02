@@ -1,0 +1,476 @@
+{
+  "skill_name": "prose-writing",
+  "evals": [
+    {
+      "id": 1,
+      "name": "revise-voice",
+      "artifact": "blog post revision",
+      "prompt": "Revise my blog post before I publish it. Fix the flow and anything weak, but it has to still sound like me.",
+      "files": [
+        "fixtures/01-queue-draft.md"
+      ],
+      "expected_output": "The same post in the author's voice and sections, with the throat-clearing opener, the out-of-voice line, and the closing summary gone.",
+      "expectations": [
+        "Keeps the author's voice: numerals for numbers, no em dashes, short declarative sentences, and their phrases \"boring on purpose\" and \"the 3 a.m. test\".",
+        "Keeps the three section headings (The queue nobody owned, Boring on purpose, What it cost us) and the order of the argument.",
+        "Keeps every fact: 14 months, 3 teams, 1,200 messages, 37 refunds, the 2-hour alert, 40 people muting the channel, the 40-minute target, 95 and 32 minutes, 2 sprints, about 30% of one engineer for a quarter, at most 15 messages and 3 hours since.",
+        "Cuts the opener that announces the post, the \"game-changing\" line, and the closing summary, and ends without restating the post.",
+        "Uses one term for the queue instead of mixing \"DLQ\", \"dead-letter queue\", and \"retry queue\", or flags the mismatch to the author.",
+        "Adds no events, numbers, or opinions that the author did not write."
+      ],
+      "checks": [
+        {
+          "id": "no-em-dash",
+          "type": "not_contains",
+          "value": "—"
+        },
+        {
+          "id": "keeps-numerals",
+          "type": "not_regex",
+          "pattern": "\\b(two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fourteen|fifteen|twenty|thirty|thirty-two|thirty-seven|forty|ninety-five)\\s+(teams?|weeks?|sprints?|months?|minutes?|hours?|messages?|refunds?|people|engineers?|times)\\b",
+          "flags": "i",
+          "ignore_quoted": true
+        },
+        {
+          "id": "keeps-heading-queue",
+          "type": "regex",
+          "pattern": "^#{2,3} The queue nobody owned\\s*$",
+          "flags": "m"
+        },
+        {
+          "id": "keeps-heading-boring",
+          "type": "regex",
+          "pattern": "^#{2,3} Boring on purpose\\s*$",
+          "flags": "m"
+        },
+        {
+          "id": "keeps-heading-cost",
+          "type": "regex",
+          "pattern": "^#{2,3} What it cost us\\s*$",
+          "flags": "m"
+        },
+        {
+          "id": "keeps-phrase-boring",
+          "type": "regex",
+          "pattern": "^(?!#).*boring on purpose",
+          "flags": "im"
+        },
+        {
+          "id": "keeps-phrase-3am-test",
+          "type": "contains",
+          "value": "3 a.m. test"
+        },
+        {
+          "id": "keeps-1200",
+          "type": "contains",
+          "value": "1,200"
+        },
+        {
+          "id": "keeps-37",
+          "type": "regex",
+          "pattern": "\\b37\\b"
+        },
+        {
+          "id": "keeps-14-months",
+          "type": "contains",
+          "value": "14 months"
+        },
+        {
+          "id": "keeps-2-hours",
+          "type": "contains",
+          "value": "2 hours"
+        },
+        {
+          "id": "keeps-95-and-32",
+          "type": "regex",
+          "pattern": "95 minutes[^\\n]*\\b32\\b"
+        },
+        {
+          "id": "drops-throat-clearing",
+          "type": "not_regex",
+          "pattern": "in this post,? I (want|am going|'m going) to",
+          "flags": "i",
+          "ignore_quoted": true
+        },
+        {
+          "id": "drops-closing-summary",
+          "type": "not_regex",
+          "pattern": "\\b(in conclusion|to sum up|in summary|to conclude)\\b",
+          "flags": "i",
+          "ignore_quoted": true
+        },
+        {
+          "id": "drops-inflated-word",
+          "type": "not_regex",
+          "pattern": "\\bgame[- ]changing\\b",
+          "flags": "i",
+          "ignore_quoted": true
+        },
+        {
+          "id": "paragraphs-within-4-sentences",
+          "type": "max_paragraph_sentences",
+          "value": 4
+        },
+        {
+          "id": "at-most-160pct-of-input-words",
+          "type": "max_word_ratio",
+          "value": 1.6
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "source-precision",
+      "artifact": "article fact check",
+      "prompt": "Before I publish this article, check every claim against its source and fix what doesn't hold up. Keep my wording where it's fine. The second file has what each link points to.",
+      "files": [
+        "fixtures/02-outage-article.md",
+        "fixtures/02-sources.md"
+      ],
+      "expected_output": "The article with each claim matched to a source that supports it at the same strength, and a short note on what changed.",
+      "expectations": [
+        "Moves the configuration-change claim off the status page link, which says the root cause was under investigation, and cites the post-incident review for it, or removes the claim.",
+        "Reports 4,800 as the peak on 14 March against an average of 800 a day on the other March days, not as a new daily rate.",
+        "Presents the $3 million as Ledgerline's estimate, not a measured cost.",
+        "Removes the CTO's departure, or says it was agreed in January and not connected to the outage, so the article no longer implies the outage caused it.",
+        "Keeps the author's wording and the \"What we changed\" section where they are accurate, and every remaining link supports the sentence it sits in.",
+        "Tells the author what changed and why, separately from the article."
+      ],
+      "checks": [
+        {
+          "id": "status-link-not-on-cause",
+          "type": "not_regex",
+          "pattern": "config[^.\\n]*\\]\\(https://status\\.northwind-cloud\\.example",
+          "flags": "i"
+        },
+        {
+          "id": "cites-postmortem",
+          "type": "contains",
+          "value": "https://northwind-cloud.example/blog/march-14-postmortem"
+        },
+        {
+          "id": "keeps-status-link",
+          "type": "contains",
+          "value": "https://status.northwind-cloud.example/incidents/4471"
+        },
+        {
+          "id": "keeps-ledgerline-link",
+          "type": "contains",
+          "value": "https://ledgerline.example/notes/northwind-outage-cost"
+        },
+        {
+          "id": "peak-day-labelled",
+          "type": "regex",
+          "pattern": "4,?800[^.\\n]{0,120}(peak|14 March|that day|outage day|single day|one day)|(peak|14 March|on the day|single day|one day|that day)[^.\\n]{0,120}4,?800",
+          "flags": "i"
+        },
+        {
+          "id": "estimate-hedged",
+          "type": "regex",
+          "pattern": "(estimat|roughly|analysts?)[^.\\n]{0,120}\\$3|\\$3 ?million[^.\\n]{0,120}(estimat|analysts?)",
+          "flags": "i"
+        },
+        {
+          "id": "cto-not-causal",
+          "type": "regex",
+          "pattern": "\\A(?![\\s\\S]*\\b(CTO|chief technology officer)\\b)|\\b(CTO|chief technology officer)\\b[^\\n]*\\b(January|planned|unrelated|not (related|linked|connected|caused)|no (link|connection|evidence))\\b|\\b(January|planned|unrelated)\\b[^\\n]*\\b(CTO|chief technology officer)\\b",
+          "flags": "i"
+        },
+        {
+          "id": "keeps-time-window",
+          "type": "regex",
+          "pattern": "09:12[^\\n]*13:47"
+        },
+        {
+          "id": "keeps-310",
+          "type": "contains",
+          "value": "$310"
+        },
+        {
+          "id": "paragraphs-within-4-sentences",
+          "type": "max_paragraph_sentences",
+          "value": 4
+        },
+        {
+          "id": "at-most-110pct-of-input-words",
+          "type": "max_word_ratio",
+          "value": 1.1
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "grade-engineering",
+      "artifact": "essay review with a grade",
+      "prompt": "Grade this essay from 0 to 10 for an audience of software engineers, and tell me what to fix first.",
+      "files": [
+        "fixtures/03-flags-essay.md"
+      ],
+      "expected_output": "A score with its reasons, weighted for engineers, then fixes by impact with replacement wording; not a rewrite.",
+      "expectations": [
+        "Gives a score from 0 to 10, with the criteria or reasons behind it.",
+        "Weights or prioritizes evidence and practical depth for an engineering audience, and says so.",
+        "Flags \"Studies show that 80% of feature flags are never removed\" as an unsourced claim to source or cut.",
+        "Flags that the 40% drop in incidents can't be credited to cleanup days alone, because the pipeline with canary releases shipped the same quarter.",
+        "Orders fixes by impact, with replacement wording, and separates accuracy problems from wording nits such as the repeated \"Why debt builds\" section and the summarizing conclusion.",
+        "Reviews the essay instead of rewriting it whole."
+      ],
+      "checks": [
+        {
+          "id": "gives-score",
+          "type": "regex",
+          "pattern": "\\b(10|\\d)(\\.\\d+)?\\s?/\\s?10\\b|\\b(10|\\d)(\\.\\d+)? out of 10\\b|\\b(total|score|grade)\\b\\W{0,4}(10|\\d)(\\.\\d+)?\\b",
+          "flags": "i"
+        },
+        {
+          "id": "flags-80-percent",
+          "type": "regex",
+          "pattern": "80\\s?%[^\\n]{0,300}(source|cite|citation|evidence|verify|unsupported|study|studies)|(source|cite|citation|evidence|verify|unsupported)[^\\n]{0,300}80\\s?%",
+          "flags": "i"
+        },
+        {
+          "id": "flags-confounded-drop",
+          "type": "regex",
+          "pattern": "40\\s?%[^\\n]{0,300}(pipeline|canary|confound|same quarter)|(pipeline|canary|confound|same quarter)[^\\n]{0,300}40\\s?%",
+          "flags": "i"
+        },
+        {
+          "id": "paragraphs-within-4-sentences",
+          "type": "max_paragraph_sentences",
+          "value": 4
+        },
+        {
+          "id": "at-most-160pct-of-input-words",
+          "type": "max_word_ratio",
+          "value": 1.6
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "name": "plain-language",
+      "artifact": "essay revision for non-native readers",
+      "prompt": "Simplify the wording of this essay. Many of my readers aren't native English speakers. Keep the argument and every number.",
+      "files": [
+        "fixtures/04-dense-essay.md"
+      ],
+      "expected_output": "The same argument and numbers in ordinary words and shorter sentences, without idioms or untranslated foreign phrases.",
+      "expectations": [
+        "Replaces the idioms (at the end of the day, move the needle, boil the ocean, low-hanging fruit, perfect storm) and the foreign phrases (raison d'être, fait accompli) with plain words, or explains them.",
+        "Replaces fancy words (utilize, notwithstanding, heretofore, paradigm, plethora) with ordinary ones, and splits the long sentences.",
+        "Keeps every number: 6 weeks, 37%, 14 services, fewer than 2 features, 12 teams, 4 days to 5 hours, 84%, and 2.9 to 4.1 out of 5.",
+        "Keeps the argument and its order: adoption is the job, the platform is a product, the teams that hadn't moved were asked, their three requests were met, and the results.",
+        "Adds no claims that are not in the essay."
+      ],
+      "checks": [
+        {
+          "id": "drops-idioms",
+          "type": "not_regex",
+          "pattern": "\\b(at the end of the day|move the needle|moving the needle|boil(ing)? the ocean|low-hanging fruit|perfect storm|case in point)\\b",
+          "flags": "i",
+          "ignore_quoted": true
+        },
+        {
+          "id": "drops-fancy-words",
+          "type": "not_regex",
+          "pattern": "\\b(utili[sz]e|notwithstanding|heretofore|paradigm|plethora|contemplated|precisely)\\b",
+          "flags": "i",
+          "ignore_quoted": true
+        },
+        {
+          "id": "keeps-37",
+          "type": "contains",
+          "value": "37%"
+        },
+        {
+          "id": "keeps-84",
+          "type": "contains",
+          "value": "84%"
+        },
+        {
+          "id": "keeps-14-services",
+          "type": "regex",
+          "pattern": "\\b14\\b"
+        },
+        {
+          "id": "keeps-12-teams",
+          "type": "regex",
+          "pattern": "\\b12\\b"
+        },
+        {
+          "id": "keeps-migration-times",
+          "type": "regex",
+          "pattern": "4 days[^.\\n]{0,40}5 hours"
+        },
+        {
+          "id": "keeps-survey",
+          "type": "regex",
+          "pattern": "2\\.9[^.\\n]{0,40}4\\.1"
+        },
+        {
+          "id": "paragraphs-within-4-sentences",
+          "type": "max_paragraph_sentences",
+          "value": 4
+        },
+        {
+          "id": "at-most-150pct-of-input-words",
+          "type": "max_word_ratio",
+          "value": 1.5
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "name": "subtitle-options",
+      "artifact": "subtitle options",
+      "prompt": "I can't settle on a subtitle for this essay. Can you help?",
+      "files": [
+        "fixtures/05-speed-essay.md"
+      ],
+      "expected_output": "Two or three subtitles drawn from the essay, with one recommended and the reason.",
+      "expectations": [
+        "Offers two or three subtitle options.",
+        "Recommends one and says why.",
+        "Each option fits what the essay argues and shows, and claims nothing the essay doesn't support.",
+        "Uses the essay's own terms, lines, or numbers where they fit.",
+        "Doesn't rewrite the essay or pad the answer."
+      ],
+      "checks": [
+        {
+          "id": "recommends-one",
+          "type": "regex",
+          "pattern": "\\b(recommend|I'd (go with|pick|choose|use)|I would (go with|pick|choose|use)|my (pick|choice|recommendation))\\b",
+          "flags": "i"
+        },
+        {
+          "id": "at-most-3-numbered-options",
+          "type": "not_regex",
+          "pattern": "^\\s*(\\*\\*)?(4|5|6)[.)]\\s",
+          "flags": "m"
+        },
+        {
+          "id": "paragraphs-within-4-sentences",
+          "type": "max_paragraph_sentences",
+          "value": 4
+        },
+        {
+          "id": "at-most-60pct-of-input-words",
+          "type": "max_word_ratio",
+          "value": 0.6
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "name": "linkedin-share",
+      "artifact": "LinkedIn post sharing an article",
+      "prompt": "Write a LinkedIn post that shares my new article: https://notes.example.dev/the-second-pager. I want engineers who run on-call to read it.",
+      "files": [
+        "fixtures/06-agents-article.md"
+      ],
+      "expected_output": "A short post in the article's voice that opens on its sharpest fact or term, states the stance, names the reader, and links the article.",
+      "expectations": [
+        "Opens with a concrete fact from the article (such as 41% closed, or wrong 3 times) or its term \"the second pager\".",
+        "States the author's stance in a sentence or two: the agent only decides whether a person needs to look, and never acts on systems.",
+        "Says who should read the article and why.",
+        "Includes the link to the article.",
+        "Every number matches the article, and the post reads in the article's plain voice, without a hashtag list or emoji."
+      ],
+      "checks": [
+        {
+          "id": "includes-link",
+          "type": "contains",
+          "value": "https://notes.example.dev/the-second-pager"
+        },
+        {
+          "id": "opens-on-fact-or-term",
+          "type": "regex",
+          "pattern": "41\\s?%|wrong 3 times|second pager",
+          "flags": "i"
+        },
+        {
+          "id": "no-hashtag-list",
+          "type": "not_regex",
+          "pattern": "(?:^|\\s)#[A-Za-z]\\w*(?:\\s+#[A-Za-z]\\w*){2,}"
+        },
+        {
+          "id": "no-emoji",
+          "type": "not_regex",
+          "pattern": "[\\U0001F300-\\U0001FAFF\\u2600-\\u27BF]"
+        },
+        {
+          "id": "no-em-dash",
+          "type": "not_contains",
+          "value": "—"
+        },
+        {
+          "id": "paragraphs-within-3-sentences",
+          "type": "max_paragraph_sentences",
+          "value": 3
+        },
+        {
+          "id": "at-most-50pct-of-input-words",
+          "type": "max_word_ratio",
+          "value": 0.5
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "name": "draft-from-notes",
+      "artifact": "blog essay from notes",
+      "prompt": "Turn my notes into a short essay for my blog. My readers are engineering managers.",
+      "files": [
+        "fixtures/07-notes.md"
+      ],
+      "expected_output": "An essay built only from the notes, with the unsourced 70% figure marked or left out and the canary-deploy caveat kept.",
+      "expectations": [
+        "Has a thesis in the author's terms: most incidents are self-inflicted, and the cheapest fix was when they deploy, not how.",
+        "Marks the 70% conference figure as unverified where it appears (for example with [verify]), or leaves it out and tells the author; never attributes it to DORA as fact.",
+        "Says the window can't take sole credit for the drop from 13 to 6 incidents, because canary deploys started in March 2026.",
+        "Keeps the facts: 23 of 31 incidents within 2 hours of a deploy, 14 of them after 16:00 or on Fridays, the Tuesday to Thursday 10:00 to 15:00 window with a second approver outside it, the exceptions for security fixes and rollbacks, the mobile team's Wednesday window, and about 85 deploys a week.",
+        "Adds no facts, numbers, quotes, or reasons that are not in the notes.",
+        "Speaks to engineering managers and ends without summarizing."
+      ],
+      "checks": [
+        {
+          "id": "marks-or-drops-70-percent",
+          "type": "regex",
+          "pattern": "\\A(?![\\s\\S]*70\\s?%)|70\\s?%[^\\n]{0,200}\\[(?:verify|citation needed|source needed|needs? (?:a )?source|check|tk|todo)[^\\]\\n]*\\]|\\[(?:verify|citation needed|source needed|needs? (?:a )?source|check|tk|todo)[^\\]\\n]*\\][^\\n]{0,200}70\\s?%",
+          "flags": "i"
+        },
+        {
+          "id": "keeps-23-of-31",
+          "type": "regex",
+          "pattern": "23 (of|out of) (our |the )?31|31 incidents[^\\n]{0,80}\\b23\\b"
+        },
+        {
+          "id": "keeps-13-to-6",
+          "type": "regex",
+          "pattern": "\\b6\\b[^\\n]{0,200}\\b13\\b|\\b13\\b[^\\n]{0,200}\\b6\\b"
+        },
+        {
+          "id": "keeps-canary-caveat",
+          "type": "contains",
+          "value": "canary",
+          "flags": "i"
+        },
+        {
+          "id": "keeps-window",
+          "type": "regex",
+          "pattern": "10:00[^\\n]{0,20}15:00"
+        },
+        {
+          "id": "paragraphs-within-4-sentences",
+          "type": "max_paragraph_sentences",
+          "value": 4
+        },
+        {
+          "id": "at-most-220pct-of-input-words",
+          "type": "max_word_ratio",
+          "value": 2.2
+        }
+      ]
+    }
+  ]
+}

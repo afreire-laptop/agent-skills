@@ -1,0 +1,22 @@
+[
+  {"query": "Revise my blog post on why our team moved from microservices back to a monolith. Keep my voice; just fix the flow and the weak arguments.", "should_trigger": true, "note": "blog post revision"},
+  {"query": "Grade this essay on running AI agents in production from 0 to 10 for an audience of software engineers, and tell me what to fix first.", "should_trigger": true, "note": "essay review with a grade"},
+  {"query": "Write a 1,200-word newsletter issue arguing that platform teams should treat internal tools as products. My notes: adoption stalled at 30%, nobody owned onboarding, the CLI had no docs.", "should_trigger": true, "note": "newsletter draft from notes"},
+  {"query": "Draft a LinkedIn post that shares my new article on agentic incident response and makes engineers want to read it.", "should_trigger": true, "note": "post that shares a piece"},
+  {"query": "My op-ed on open-source funding reads like a news roundup. Help me find the thesis and restructure it.", "should_trigger": true, "note": "op-ed restructure"},
+  {"query": "Simplify the wording of my conference essay; a lot of my readers aren't native English speakers.", "should_trigger": true, "note": "plain-language revision"},
+  {"query": "Before I publish my article on last month's cloud outage, check that every claim matches its source and that I'm not implying causes the sources don't state.", "should_trigger": true, "note": "fact and causality check"},
+  {"query": "Suggest three subtitles for my essay about machine speed versus human speed in software delivery, and tell me which one you'd pick.", "should_trigger": true, "note": "subtitle options"},
+  {"query": "Turn my rough notes about burnout in on-call rotations into a personal essay for my blog.", "should_trigger": true, "note": "personal essay draft"},
+  {"query": "The ending of my article about design systems at scale just summarizes everything. Rewrite the last paragraph so it lands.", "should_trigger": true, "note": "closing paragraph"},
+  {"query": "Write the PR description for this change: the webhook sender now retries 5xx responses up to 3 times with exponential backoff.", "should_trigger": false, "note": "PR description (technical-writing)"},
+  {"query": "The quickstart in our README is a wall of text and contributors keep missing the Docker step. Tighten it up.", "should_trigger": false, "note": "README (technical-writing)"},
+  {"query": "We chose Postgres over DynamoDB because we need transactions across orders and payments. Write this up as an ADR.", "should_trigger": false, "note": "ADR (technical-writing)"},
+  {"query": "Draft release notes for v3.2.0: #702 adds SAML login, #710 fixes CSV export, #715 drops Node 18.", "should_trigger": false, "note": "release notes (technical-writing)"},
+  {"query": "Write a system prompt for our support chatbot so it stays polite and escalates refunds over $500 to a human.", "should_trigger": false, "note": "prompt for a model"},
+  {"query": "Create a new agent skill that formats SQL migrations according to our team's conventions.", "should_trigger": false, "note": "skill authoring"},
+  {"query": "Translate my published blog post into Portuguese and save it as post.pt.md.", "should_trigger": false, "note": "translation"},
+  {"query": "Fix the broken image paths in the Markdown files under content/blog so the posts render again.", "should_trigger": false, "note": "site code change"},
+  {"query": "Summarize this article about Kubernetes cost optimization in three bullet points for me.", "should_trigger": false, "note": "summary for the user"},
+  {"query": "Reply to Ana's email and tell her I can't make Thursday's planning meeting.", "should_trigger": false, "note": "short message"}
+]
