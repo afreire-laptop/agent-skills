@@ -10,7 +10,7 @@ from pathlib import Path
 from pydantic import ValidationError
 
 from .models import (
-    HARNESSES, SKILL_NAME, CallResult, ClaudeEvent, ClaudeReply, ClaudeUsage, CodexEvent, HarnessOptions, parsed,
+    HARNESSES, CallResult, ClaudeEvent, ClaudeReply, ClaudeUsage, CodexEvent, HarnessOptions, parsed,
 )
 
 
@@ -99,31 +99,32 @@ def claude_trigger_command(query: str, opts: HarnessOptions) -> list[str]:
             "--no-session-persistence", "--tools", "Skill,Read,Glob,Grep", *flag("--model", opts.claude_model)]
 
 
-# A tool call that loads the skill, by tool name: the text its input must contain.
-SKILL_LOADS = {"Skill": SKILL_NAME, "Read": f"{SKILL_NAME}/SKILL.md"}
+def skill_loads(skill: str) -> dict[str, str]:
+    """A tool call that loads the skill, by tool name: the text its input must contain."""
+    return {"Skill": skill, "Read": f"{skill}/SKILL.md"}
 
 
-def claude_loaded_skill(raw: object) -> bool:
+def claude_loaded_skill(skill: str, raw: object) -> bool:
     event = parsed(ClaudeEvent, raw)
     if event is None or event.type != "assistant" or event.message is None:
         return False
-    return any(block.type == "tool_use" and block.name in SKILL_LOADS
-               and SKILL_LOADS[block.name] in json.dumps(block.input)
+    loads = skill_loads(skill)
+    return any(block.type == "tool_use" and block.name in loads and loads[block.name] in json.dumps(block.input)
                for block in event.message.content)
 
 
-def claude_discovered(events: Sequence[object]) -> bool | None:
+def claude_discovered(skill: str, events: Sequence[object]) -> bool | None:
     """Whether the last init event listed the skill; None if there was none."""
     inits = [e for e in (parsed(ClaudeEvent, raw) for raw in events)
              if e is not None and e.type == "system" and e.subtype == "init"]
-    return SKILL_NAME in (inits[-1].skills or []) if inits else None
+    return skill in (inits[-1].skills or []) if inits else None
 
 
-def codex_read_skill(raw: object) -> bool:
+def codex_read_skill(skill: str, raw: object) -> bool:
     event = parsed(CodexEvent, raw)
     item = (event.item if event else None) or {}
     return item.get("type") not in (None, "agent_message", "reasoning") and \
-        f"{SKILL_NAME}/SKILL.md" in json.dumps(item)
+        f"{skill}/SKILL.md" in json.dumps(item)
 
 
 OTHER_FAMILY = {"claude": "codex", "codex": "claude"}

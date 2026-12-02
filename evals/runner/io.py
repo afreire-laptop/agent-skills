@@ -13,6 +13,7 @@ import threading
 import time
 from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from functools import partial
 from pathlib import Path
 from typing import TypeVar
 
@@ -23,23 +24,65 @@ from .harness import (
     codex_exec_command, codex_read_skill, json_values, parse_claude_reply, parse_codex_output,
 )
 from .models import (
-    SKILL_NAME, TRIGGER_QUERIES, M, CallResult, Case, CaseFile, GenerationMeta, Guidance, HarnessOptions,
-    Invocation, Judged, JudgedConditions, Manifest, Model, StoredJudgement, TriggerOutcome, TriggerQuery,
-    first_error,
+    TRIGGER_QUERIES, M, CallResult, Case, CaseFile, GenerationMeta, Guidance, HarnessOptions, Invocation, Judged,
+    JudgedConditions, Manifest, Model, StoredJudgement, TriggerOutcome, TriggerQuery, first_error,
 )
 from .prompts import sha256, split_frontmatter
 
 ROOT = Path(__file__).resolve().parents[2]
 EVALS = ROOT / "evals"
-SKILL_DIR = ROOT / "skills" / SKILL_NAME
-SKILL_MD = SKILL_DIR / "SKILL.md"
-SUITE_DIR = EVALS / "suites" / SKILL_NAME  # the skill's eval data; case files are relative to it
-CASES_FILE = SUITE_DIR / "cases.json"
-TRIGGERS_FILE = SUITE_DIR / "triggers.json"
-SHORT_RULE_FILE = SUITE_DIR / "conditions" / "short-rule.md"
-JUDGE_TEMPLATE = SUITE_DIR / "judge.md"
-REFERENCE_DIR = SUITE_DIR / "reference"
-RUNS_DIR = EVALS / "runs" / SKILL_NAME
+
+
+class Suite(Model):
+    """A skill, by its directory name, and where its eval data and runs live. A suite without
+    cases.json has trigger queries only."""
+
+    skill: str
+
+    @property
+    def skill_dir(self) -> Path:
+        return ROOT / "skills" / self.skill
+
+    @property
+    def skill_md(self) -> Path:
+        return self.skill_dir / "SKILL.md"
+
+    @property
+    def dir(self) -> Path:
+        """The skill's eval data; case files are relative to it."""
+        return EVALS / "suites" / self.skill
+
+    @property
+    def cases_file(self) -> Path:
+        return self.dir / "cases.json"
+
+    @property
+    def triggers_file(self) -> Path:
+        return self.dir / "triggers.json"
+
+    @property
+    def short_rule_file(self) -> Path:
+        return self.dir / "conditions" / "short-rule.md"
+
+    @property
+    def judge_template(self) -> Path:
+        return self.dir / "judge.md"
+
+    @property
+    def reference_dir(self) -> Path:
+        return self.dir / "reference"
+
+    @property
+    def runs_dir(self) -> Path:
+        return EVALS / "runs" / self.skill
+
+
+def has_suite(skill: str) -> bool:
+    return Suite(skill=skill).dir.is_dir()
+
+
+def has_skill(skill: str) -> bool:
+    return Suite(skill=skill).skill_md.is_file()
 
 
 def read_text(path: Path) -> str:
@@ -50,12 +93,14 @@ def read_model(model: type[M], path: Path) -> M:
     return model.model_validate_json(read_text(path))
 
 
-def load_cases() -> Sequence[Case]:
-    return CaseFile.model_validate_json(read_text(CASES_FILE)).evals
+def load_cases(suite: Suite) -> Sequence[Case]:
+    if not suite.cases_file.exists():
+        return ()
+    return CaseFile.model_validate_json(read_text(suite.cases_file)).evals
 
 
-def load_triggers() -> tuple[TriggerQuery, ...]:
-    return TRIGGER_QUERIES.validate_json(read_text(TRIGGERS_FILE))
+def load_triggers(suite: Suite) -> tuple[TriggerQuery, ...]:
+    return TRIGGER_QUERIES.validate_json(read_text(suite.triggers_file))
 
 
 def select_cases(cases: Sequence[Case], spec: str) -> tuple[list[Case], list[str]]:
@@ -67,20 +112,20 @@ def select_cases(cases: Sequence[Case], spec: str) -> tuple[list[Case], list[str
     return chosen, sorted(wanted - {c.name for c in chosen} - {str(c.id) for c in chosen})
 
 
-def cases_or_exit(spec: str) -> list[Case]:
-    chosen, unknown = select_cases(load_cases(), spec)
+def cases_or_exit(suite: Suite, spec: str) -> list[Case]:
+    chosen, unknown = select_cases(load_cases(suite), spec)
     if unknown:
         sys.exit(f"unknown case(s): {', '.join(unknown)}")
     return chosen
 
 
-def case_files(case: Case) -> list[tuple[str, str]]:
-    return [(Path(f).name, read_text(SUITE_DIR / f)) for f in case.files]
+def case_files(suite: Suite, case: Case) -> list[tuple[str, str]]:
+    return [(Path(f).name, read_text(suite.dir / f)) for f in case.files]
 
 
-def load_guidance() -> Guidance:
-    body = split_frontmatter(read_text(SKILL_MD))[1].strip() if SKILL_MD.exists() else None
-    return Guidance(short_rule=read_text(SHORT_RULE_FILE).strip(), skill_body=body)
+def load_guidance(suite: Suite) -> Guidance:
+    body = split_frontmatter(read_text(suite.skill_md))[1].strip() if suite.skill_md.exists() else None
+    return Guidance(short_rule=read_text(suite.short_rule_file).strip(), skill_body=body)
 
 
 T = TypeVar("T")
@@ -118,8 +163,8 @@ def load_judgements(run: Path) -> list[Judged]:
             for path in sorted((run / "judge").glob("*/*/t*/*.json"))]
 
 
-def run_dir(run_id: str, must_exist: bool = False) -> Path:
-    path = RUNS_DIR / run_id
+def run_dir(suite: Suite, run_id: str, must_exist: bool = False) -> Path:
+    path = suite.runs_dir / run_id
     if must_exist and not path.exists():
         sys.exit(f"no run at {path.relative_to(ROOT)}")
     path.mkdir(parents=True, exist_ok=True)
@@ -133,7 +178,11 @@ def tool_version(cmd: list[str]) -> str | None:
         return None
 
 
-def write_manifest(run: Path, opts: HarnessOptions) -> None:
+def file_sha(path: Path) -> str | None:
+    return sha256(read_text(path)) if path.exists() else None
+
+
+def write_manifest(suite: Suite, run: Path, opts: HarnessOptions) -> None:
     path = run / "manifest.json"
     raw = json.loads(read_text(path)) if path.exists() else {"created": dt.datetime.now(dt.timezone.utc).isoformat()}
     manifest = Manifest.model_validate(raw)
@@ -142,9 +191,9 @@ def write_manifest(run: Path, opts: HarnessOptions) -> None:
         argv=sys.argv[1:],
         git_commit=tool_version(["git", "-C", str(ROOT), "rev-parse", "--short", "HEAD"]),
         git_dirty=bool(tool_version(["git", "-C", str(ROOT), "status", "--porcelain"])),
-        skill_sha=sha256(read_text(SKILL_MD)) if SKILL_MD.exists() else None,
-        short_rule_sha=sha256(read_text(SHORT_RULE_FILE)),
-        cases_sha=sha256(read_text(CASES_FILE)),
+        skill_sha=file_sha(suite.skill_md),
+        short_rule_sha=file_sha(suite.short_rule_file),
+        cases_sha=file_sha(suite.cases_file),
         claude_version=tool_version(["claude", "--version"]) if shutil.which("claude") else None,
         codex_version=tool_version(["codex", "--version"]) if shutil.which("codex") else None,
         options=opts.model_dump(),
@@ -209,15 +258,15 @@ def stream_until(cmd: list[str], cwd: str, timeout: int,
         proc.wait()
 
 
-def claude_trigger(query: str, project: str, opts: HarnessOptions) -> TriggerOutcome:
+def claude_trigger(skill: str, query: str, project: str, opts: HarnessOptions) -> TriggerOutcome:
     triggered, ended, events = stream_until(claude_trigger_command(query, opts), project, opts.timeout,
-                                            claude_loaded_skill)
-    return TriggerOutcome(triggered=triggered, ended=ended, discovered=claude_discovered(events))
+                                            partial(claude_loaded_skill, skill))
+    return TriggerOutcome(triggered=triggered, ended=ended, discovered=claude_discovered(skill, events))
 
 
-def codex_trigger(query: str, project: str, opts: HarnessOptions) -> TriggerOutcome:
+def codex_trigger(skill: str, query: str, project: str, opts: HarnessOptions) -> TriggerOutcome:
     triggered, ended, _ = stream_until([*codex_base_command(opts, project), query], project, opts.timeout,
-                                       codex_read_skill)
+                                       partial(codex_read_skill, skill))
     return TriggerOutcome(triggered=triggered, ended=ended, discovered=None)
 
 
@@ -225,7 +274,7 @@ class Harness(Model):
     """What differs between the CLIs."""
 
     call: Callable[[str, HarnessOptions, Mapping[str, object] | None], CallResult]
-    trigger: Callable[[str, str, HarnessOptions], TriggerOutcome]
+    trigger: Callable[[str, str, str, HarnessOptions], TriggerOutcome]  # skill, query, project, options
     skills_dir: str  # project-level skills directory
 
 

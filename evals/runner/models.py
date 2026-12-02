@@ -7,7 +7,6 @@ from typing import Annotated, Literal, TypeVar, get_args
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
 
-SKILL_NAME = "technical-writing"
 CONDITIONS = {"A": "no guidance", "B": "short rule", "C": "skill"}
 HARNESSES = ("claude", "codex")
 Dimension = Literal["clarity", "naturalness", "brevity", "conventions"]
@@ -289,8 +288,8 @@ class Invocation(Model):
     git_commit: str | None
     git_dirty: bool
     skill_sha: str | None
-    short_rule_sha: str
-    cases_sha: str
+    short_rule_sha: str | None
+    cases_sha: str | None
     claude_version: str | None
     codex_version: str | None
     options: Mapping[str, object]

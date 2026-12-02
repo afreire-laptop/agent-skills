@@ -4,10 +4,10 @@
 
 Each skill has an eval suite in `evals/suites/<skill>/`, run by the shared runner in `evals/`. [`evals/README.md`](evals/README.md) has the method and release gates, and each skill's docs summarize its results.
 
-To lint the skills and eval data and test the graders without calling a model, install [uv](https://docs.astral.sh/uv/) and run:
+To lint a skill and its eval data and test the graders without calling a model, install [uv](https://docs.astral.sh/uv/) and run, for each skill:
 
 ```sh
-uv run evals/run.py lint && uv run evals/run.py selftest
+uv run evals/run.py lint --skill technical-writing && uv run evals/run.py selftest --skill technical-writing
 ```
 
 ## Repository layout
@@ -20,7 +20,7 @@ uv run evals/run.py lint && uv run evals/run.py selftest
 | `evals/suites/<skill>/` | The skill's eval cases, fixtures, references, and results |
 | `release-please-config.json` | Release pull request and changelog settings, one package per skill |
 | `.release-please-manifest.json` | The version release-please last set for each skill |
-| `.github/workflows/ci.yml` | Lint, selftest, type check, and commit messages on pushes to `main` and on pull requests; release evidence on pull requests |
+| `.github/workflows/ci.yml` | Lint and selftest for each skill, type check, and commit messages on pushes to `main` and on pull requests; release evidence on pull requests |
 | `.github/workflows/release.yml` | Release pull requests and tags |
 | `.github/scripts/` | The commit message and release evidence checks those workflows run |
 
