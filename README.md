@@ -9,6 +9,7 @@
 | Skill | What it does | Docs | Changelog |
 |---|---|---|---|
 | [`technical-writing`](skills/technical-writing/SKILL.md) | Writes and revises engineering documents that people read, such as READMEs, runbooks, ADRs, PR descriptions, and commit messages. Measured for Claude Code. | [docs](docs/technical-writing.md) | [changelog](skills/technical-writing/CHANGELOG.md) |
+| [`prose-writing`](skills/prose-writing/SKILL.md) | Writes, revises, and reviews essays, articles, blog posts, and newsletters in the author's voice, with claims checked against their sources. Not yet evaluated. | [docs](docs/prose-writing.md) | [changelog](skills/prose-writing/CHANGELOG.md) |
 
 ## Install
 
