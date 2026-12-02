@@ -6,7 +6,7 @@ They follow the practices in Anthropic's [skill authoring guide](https://platfor
 
 ## Layout
 
-The runner and its tools sit at the top of `evals/`. The skill's eval data is a suite in `suites/technical-writing/`; the runner reads the suite named by `SKILL_NAME` in `runner/models.py`. Suite files named in the rest of this README, such as `cases.json` and `judge.md`, are in the suite.
+The runner and its tools sit at the top of `evals/`. Each skill's eval data is a suite in `suites/<skill>/`; every subcommand takes `--skill`, the suite to use, and defaults to `technical-writing`. Suite files named in the rest of this README, such as `cases.json` and `judge.md`, are in the suite. The cases, conditions, and results below are `technical-writing`'s; other skills describe their suites in their docs.
 
 | Path | Contents |
 |---|---|
@@ -14,13 +14,13 @@ The runner and its tools sit at the top of `evals/`. The skill's eval data is a 
 | `runner/` | The runner's modules. `commands.py` has one handler per subcommand and `io.py` the file and process access; the other modules (`models`, `prompts`, `harness`, `checks`, `report`, `gates`, `lint`, `calibrate`, `selftest`) touch no files or processes and import neither. |
 | `capture/` | Fake `claude` and `codex` CLIs and a capture script that check, without model calls, that a runner change keeps its behaviour byte-identical. See [`capture/README.md`](capture/README.md). |
 | `run.py.lock` | The runner's pinned dependencies, with hashes. Regenerate with `uv lock --script evals/run.py`. |
-| `runs/technical-writing/` | Raw runs, one directory per run id. Git-ignored. |
+| `runs/<skill>/` | Raw runs, one directory per run id. Git-ignored. |
 
 A suite holds:
 
 | Path | Contents |
 |---|---|
-| `cases.json` | Quality cases in skill-creator's `evals.json` shape (`id`, `prompt`, `files`, `expected_output`, `expectations`), plus `checks`: deterministic assertions. `files` paths are relative to the suite. |
+| `cases.json` | Quality cases, optional: a suite without it has trigger queries only, so `generate` and `judge` stop and the quality gates are not evaluated. Cases are in skill-creator's `evals.json` shape (`id`, `prompt`, `files`, `expected_output`, `expectations`), plus `checks`: deterministic assertions. `files` paths are relative to the suite. |
 | `fixtures/` | Input documents for each case. All names, hosts, and credentials are fictional; the credentials are marked `fixture-only` so secret scanners and readers can tell. |
 | `reference/` | A reference solution per case. `selftest` proves each one passes every check. |
 | `triggers.json` | 10 should-trigger queries and 10 near misses, in skill-creator's trigger eval-set format. |
@@ -48,7 +48,7 @@ uv run evals/run.py all --run-id smoke --trials 1 --trigger-runs 1
 uv run evals/run.py all --run-id v0.1.0 --judge-effort high
 ```
 
-Every subcommand takes `--run-id`, and `generate`, `judge`, and `triggers` skip work that already succeeded, so an interrupted run resumes where it stopped. Use `--harness claude` or `--harness codex` to run one CLI, `--cases` to select cases, and `--claude-model`, `--codex-model`, `--claude-effort`, `--codex-effort` to pin the writer. Each run records CLI versions, models, the git commit, and hashes of the skill, the short rule, and `cases.json` in `runs/technical-writing/<run-id>/manifest.json`.
+Add `--skill <name>` to any command to use another skill's suite, such as `uv run evals/run.py lint --skill prose-writing`. Every subcommand takes `--run-id`, and `generate`, `judge`, and `triggers` skip work that already succeeded, so an interrupted run resumes where it stopped. Use `--harness claude` or `--harness codex` to run one CLI, `--cases` to select cases, and `--claude-model`, `--codex-model`, `--claude-effort`, `--codex-effort` to pin the writer. Each run records CLI versions, models, the git commit, and hashes of the skill, the short rule, and `cases.json` in `runs/<skill>/<run-id>/manifest.json`.
 
 ## Cases
 
@@ -80,11 +80,11 @@ The report reduces each judgement to one verdict per pair of conditions (C vs B,
 
 Deviation from the cited practice: one judge call grades all dimensions for a group, rather than one isolated call per dimension. This keeps a release run at 156 judgements instead of 624. The mitigations are structured output, reasoning before verdicts, randomized order, a two-family panel, group-level aggregation, and human calibration.
 
-**Calibrate the judge before trusting it.** For a release, `uv run evals/run.py calibrate --run-id <run-id>` writes `runs/technical-writing/<run-id>/calibration/packet.md`: one randomly chosen group per case, up to five, showing the task, the source, and the skill's and the short rule's outputs as X and Y in random order. A person decides each group, then fills in `key.md`, which holds both judges' verdicts, and puts the agreement rate in the results file. If agreement is poor, fix `judge.md` before drawing conclusions.
+**Calibrate the judge before trusting it.** For a release, `uv run evals/run.py calibrate --run-id <run-id>` writes `runs/<skill>/<run-id>/calibration/packet.md`: one randomly chosen group per case, up to five, showing the task, the source, and the skill's and the short rule's outputs as X and Y in random order. A person decides each group, then fills in `key.md`, which holds both judges' verdicts, and puts the agreement rate in the results file. If agreement is poor, fix `judge.md` before drawing conclusions.
 
 ## Triggers
 
-For each query in `triggers.json`, the runner creates a temporary git repository, links the skill into the project-level skills directory (`.claude/skills/` or `.agents/skills/`), runs the CLI with the query, and stops as soon as the skill is loaded: a `Skill` tool call for Claude, or a read of `technical-writing/SKILL.md` for Codex. The user's global skills stay visible, so the skill has to win against real neighbours such as `writing-for-agents`. The negatives are near misses that share vocabulary with the skill: agent-facing instructions, agent handoffs, commitlint setup, requirements interviews.
+For each query in `triggers.json`, the runner creates a temporary git repository, links the skill into the project-level skills directory (`.claude/skills/` or `.agents/skills/`), runs the CLI with the query, and stops as soon as the skill is loaded: a `Skill` tool call for Claude, or a read of `technical-writing/SKILL.md` for Codex. The user's global skills stay visible, so the skill has to win against real neighbours such as `writing-for-agents`. `--with-skills` links other skills from `skills/` into the same project, to measure the skill with a neighbour from this repository installed. The negatives are near misses that share vocabulary with the skill: agent-facing instructions, agent handoffs, commitlint setup, requirements interviews.
 
 ## Metrics and the six questions
 

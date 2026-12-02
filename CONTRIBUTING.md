@@ -4,10 +4,10 @@
 
 Each skill has an eval suite in `evals/suites/<skill>/`, run by the shared runner in `evals/`. [`evals/README.md`](evals/README.md) has the method and release gates, and each skill's docs summarize its results.
 
-To lint the skills and eval data and test the graders without calling a model, install [uv](https://docs.astral.sh/uv/) and run:
+To lint a skill and its eval data and test the graders without calling a model, install [uv](https://docs.astral.sh/uv/) and run, for each skill:
 
 ```sh
-uv run evals/run.py lint && uv run evals/run.py selftest
+uv run evals/run.py lint --skill technical-writing && uv run evals/run.py selftest --skill technical-writing
 ```
 
 ## Repository layout

@@ -7,7 +7,7 @@ import re
 from collections.abc import Iterable, Mapping, Sequence
 
 from .checks import regex_flags
-from .models import SKILL_NAME, Case, Check, MentionCheck, PatternCheck, TriggerQuery
+from .models import Case, Check, MentionCheck, PatternCheck, TriggerQuery
 from .prompts import split_frontmatter
 
 DESCRIPTION_BUDGET_CHARS = 300  # own budget; the spec allows 1024
@@ -34,8 +34,9 @@ def plain_yaml_problem(line: str) -> str | None:
     return None
 
 
-def lint_skill(text: str, broken_links: Sequence[str], openai_yaml: str | None) -> tuple[list[str], list[str], str]:
-    """Errors, warnings, and a size summary for SKILL.md."""
+def lint_skill(text: str, directory: str, broken_links: Sequence[str],
+               openai_yaml: str | None) -> tuple[list[str], list[str], str]:
+    """Errors, warnings, and a size summary for SKILL.md, in the skill directory named `directory`."""
     meta, body = split_frontmatter(text)
     name, desc = scalar(meta, "name"), scalar(meta, "description")
     block = re.match(r"\A---\n(.*?)\n---", text, re.S)
@@ -45,7 +46,7 @@ def lint_skill(text: str, broken_links: Sequence[str], openai_yaml: str | None) 
     rules = [
         (not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", name) or len(name) > 64,
          f"name {name!r} violates the Agent Skills name rules"),
-        (name != SKILL_NAME, f"name {name!r} does not match directory {SKILL_NAME!r}"),
+        (name != directory, f"name {name!r} does not match directory {directory!r}"),
         (not 1 <= len(desc) <= 1024, f"description length {len(desc)} is outside 1–1024"),
         (1 <= len(desc) <= 1024 and len(desc) > DESCRIPTION_BUDGET_CHARS,
          f"description is {len(desc)} chars; budget is {DESCRIPTION_BUDGET_CHARS}"),
