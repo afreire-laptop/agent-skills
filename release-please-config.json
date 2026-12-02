@@ -13,6 +13,11 @@
     "skills/technical-writing": {
       "component": "technical-writing",
       "pull-request-footer": "Before merging a minor or major release, run the full eval and the human calibration check, and merge `evals/suites/technical-writing/results/vX.Y.Z.md`, with X.Y.Z from this title, into main (see CONTRIBUTING.md, \"Versioning\"). Without it, the release workflow does not tag."
+    },
+    "skills/prose-writing": {
+      "component": "prose-writing",
+      "initial-version": "0.1.0",
+      "pull-request-footer": "Before merging a minor or major release, run the full eval and the human calibration check, and merge `evals/suites/prose-writing/results/vX.Y.Z.md`, with X.Y.Z from this title, into main (see CONTRIBUTING.md, \"Versioning\"). Without it, the release workflow does not tag."
     }
   }
 }
